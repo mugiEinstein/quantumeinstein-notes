@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { insertLabRun, listLabRuns } from "@/lib/supabase-server";
 import { checkRateLimit } from "@/lib/rate-limit";
 
+export const runtime = "edge";
+
 type RequestPayload = {
   cellId?: string;
   language?: string;

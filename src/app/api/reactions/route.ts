@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getReaction, incrementReaction } from "@/lib/supabase-server";
 import { checkRateLimit } from "@/lib/rate-limit";
 
+export const runtime = "edge";
+
 type TargetType = "notes" | "blog" | "research";
 
 type RequestPayload = {

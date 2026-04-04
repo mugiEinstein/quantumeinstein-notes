@@ -13,6 +13,8 @@ type PageProps = {
   params: Promise<{ slug: string[] }>;
 };
 
+export const dynamicParams = false;
+
 function toPublicAssetUrl(src: string, slug: string): string {
   if (/^(https?:)?\/\//.test(src) || src.startsWith("data:")) {
     return src;

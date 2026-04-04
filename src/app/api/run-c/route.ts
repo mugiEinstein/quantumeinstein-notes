@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 
+export const runtime = "edge";
+
 const PISTON_ENDPOINT = "https://emkc.org/api/v2/piston/execute";
 
 type RunRequest = {

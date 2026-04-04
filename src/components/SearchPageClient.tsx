@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { SearchItem, SearchSource } from "@/lib/search-index";
 import type { ReactNode } from "react";
 
 type Props = {
   items: SearchItem[];
-  initialQuery: string;
+  initialQuery?: string;
 };
 
 const sourceLabelMap: Record<SearchSource, string> = {
@@ -16,9 +17,17 @@ const sourceLabelMap: Record<SearchSource, string> = {
   research: "Research",
 };
 
-export default function SearchPageClient({ items, initialQuery }: Props) {
-  const [query, setQuery] = useState(initialQuery);
+export default function SearchPageClient({ items, initialQuery = "" }: Props) {
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(initialQuery || urlQuery);
   const [source, setSource] = useState<"all" | SearchSource>("all");
+
+  useEffect(() => {
+    if (urlQuery !== query) {
+      setQuery(urlQuery);
+    }
+  }, [urlQuery]);
 
   function scoreItem(item: SearchItem, keyword: string) {
     const title = item.title.toLowerCase();

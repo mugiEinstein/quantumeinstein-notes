@@ -14,6 +14,8 @@ type PageProps = {
   params: Promise<{ slug: string[] }>;
 };
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   const articles = getAllResearchArticles();
   return articles.map((item) => ({ slug: item.slug.split("/") }));

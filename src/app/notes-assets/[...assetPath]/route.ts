@@ -1,45 +1,48 @@
-import fs from "node:fs";
-import path from "node:path";
-
-const notesRoot = path.join(process.cwd(), "content", "notes");
-
-const mimeByExt: Record<string, string> = {
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".webp": "image/webp",
-  ".svg": "image/svg+xml",
-};
+export const runtime = "edge";
 
 type RouteContext = {
   params: Promise<{ assetPath: string[] }>;
 };
 
-export async function GET(_request: Request, context: RouteContext) {
+function sanitizeSegments(parts: string[]) {
+  const normalized = parts
+    .map((part) => {
+      try {
+        return decodeURIComponent(part);
+      } catch {
+        return part;
+      }
+    })
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (normalized.some((part) => part === "." || part === ".." || part.includes("/") || part.includes("\\"))) {
+    return null;
+  }
+
+  return normalized.map((part) => encodeURIComponent(part)).join("/");
+}
+
+export async function GET(request: Request, context: RouteContext) {
   const { assetPath } = await context.params;
-  const relativePath = assetPath.join("/");
+  const safePath = sanitizeSegments(assetPath);
 
-  const normalizedPath = path.normalize(relativePath);
-  const fullPath = path.resolve(notesRoot, normalizedPath);
-
-  if (!fullPath.startsWith(path.resolve(notesRoot))) {
+  if (!safePath) {
     return new Response("Invalid path", { status: 400 });
   }
 
-  if (!fs.existsSync(fullPath)) {
+  const staticUrl = new URL(`/_content_assets/notes/${safePath}`, request.url);
+  const upstream = await fetch(staticUrl, { cache: "force-cache" });
+
+  if (!upstream.ok) {
     return new Response("Not found", { status: 404 });
   }
 
-  const fileBuffer = fs.readFileSync(fullPath);
-  const ext = path.extname(fullPath).toLowerCase();
-  const contentType = mimeByExt[ext] ?? "application/octet-stream";
+  const headers = new Headers(upstream.headers);
+  headers.set("Cache-Control", "public, max-age=31536000, immutable");
 
-  return new Response(fileBuffer, {
+  return new Response(upstream.body, {
     status: 200,
-    headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "public, max-age=31536000, immutable",
-    },
+    headers,
   });
 }
